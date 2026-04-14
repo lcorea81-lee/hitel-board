@@ -31,3 +31,5 @@ ENTRYPOINT ["java", \
     "--enable-native-access=ALL-UNNAMED", \
     "-Djava.security.egd=file:/dev/./urandom", \
     "-jar", "app.jar"]
+
+
