@@ -1,9 +1,16 @@
 version: "3.9"
 
-# ── MariaDB도 Docker로 함께 실행하는 버전 ───────────
-# NAS에 MariaDB가 없을 때 사용
-# DB 포트를 3307로 변경하여 기존 3306과 충돌 방지
-
+# ── NAS 기존 MariaDB 사용 버전 ──────────────────────
+# NAS에 이미 MariaDB가 설치된 경우 이 파일을 사용하세요
+# hitel-board 앱 컨테이너만 실행합니다
+#
+# .env 파일 설정:
+#   DB_HOST=host-gateway   ← NAS 호스트 MariaDB 접속
+#   DB_PORT=3306
+#   DB_NAME=hitel_db
+#   DB_USERNAME=hitel_db
+#   DB_PASSWORD=!!002013pK
+#   GITHUB_ACTOR=lcorea81-lee
 services:
   hitel-board:
     image: ghcr.io/${GITHUB_ACTOR}/hitel-board:latest
@@ -12,7 +19,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hitel_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
       - TZ=Asia/Seoul
@@ -33,7 +40,7 @@ services:
     restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
-      - MYSQL_DATABASE=hitel_db
+      - MYSQL_DATABASE=hiteldb
       - MYSQL_USER=${DB_USERNAME}
       - MYSQL_PASSWORD=${DB_PASSWORD}
       - TZ=Asia/Seoul
