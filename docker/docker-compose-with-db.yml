@@ -1,0 +1,59 @@
+version: "3.9"
+
+# ── MariaDB도 Docker로 함께 실행하는 버전 ───────────
+# NAS에 MariaDB가 없을 때 사용
+# DB 포트를 3307로 변경하여 기존 3306과 충돌 방지
+
+services:
+  hitel-board:
+    image: ghcr.io/${GITHUB_ACTOR}/hitel-board:latest
+    container_name: hitel-board
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - TZ=Asia/Seoul
+    depends_on:
+      hitel-mariadb:
+        condition: service_healthy
+    networks:
+      - hitel-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  hitel-mariadb:
+    image: mariadb:10.11
+    container_name: hitel-mariadb
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MYSQL_DATABASE=hiteldb
+      - MYSQL_USER=${DB_USERNAME}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - TZ=Asia/Seoul
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d
+    ports:
+      - "3307:3306"   # 외부 3307 → 컨테이너 내부 3306 (기존 NAS 3306 충돌 방지)
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hitel-net
+
+volumes:
+  mariadb_data:
+    driver: local
+
+networks:
+  hitel-net:
+    driver: bridge

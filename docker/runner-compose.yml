@@ -1,0 +1,32 @@
+# GitHub Actions Self-hosted Runner 컨테이너
+# NAS에서 별도로 실행 (hitel-board 앱과 독립적)
+version: "3.9"
+
+services:
+  github-runner:
+    image: myoung34/github-runner:latest
+    container_name: github-runner
+    restart: unless-stopped
+    environment:
+      - RUNNER_SCOPE=repo
+      - REPO_URL=https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}
+      - RUNNER_TOKEN=${RUNNER_TOKEN}
+      - RUNNER_NAME=nas-runner
+      - RUNNER_WORKDIR=/tmp/runner/work
+      - LABELS=self-hosted,nas
+      - TZ=Asia/Seoul
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # Docker 명령 실행용
+      - runner_work:/tmp/runner
+      - /volume1/docker:/volume1/docker             # NAS 배포 경로 접근
+    group_add:
+      - "${DOCKER_GID}"                             # docker 그룹 GID
+    networks:
+      - runner-net
+
+volumes:
+  runner_work:
+
+networks:
+  runner-net:
+    driver: bridge
