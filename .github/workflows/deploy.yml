@@ -164,7 +164,7 @@ jobs:
             sudo $DOCKER pull ghcr.io/${{ github.actor }}/hitel-board:latest
 
             # 재시작
-            sudo $COMPOSE down
+            sudo $COMPOSE down --remove-orphans
             sudo $COMPOSE up -d
 
             # 오래된 이미지 정리
