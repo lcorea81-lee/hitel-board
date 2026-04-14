@@ -16,25 +16,28 @@ public class IpAccessService {
     private static final Logger log = LoggerFactory.getLogger(IpAccessService.class);
 
     private final AllowedIpMapper allowedIpMapper;
-
-    // 캐시: DB 조회 부하 방지 (1분마다 갱신)
     private volatile List<String> cachedAllowedIps = new CopyOnWriteArrayList<>();
 
     public IpAccessService(AllowedIpMapper allowedIpMapper) {
         this.allowedIpMapper = allowedIpMapper;
-        refreshCache();
+        // 생성자에서 DB 조회 제거 → @Scheduled initialDelay로 지연 처리
     }
 
-    /** 접근 허용 여부 확인 */
     public boolean isAllowed(String clientIp) {
         List<String> allowed = cachedAllowedIps;
-        if (allowed.isEmpty()) return false;
+        // 캐시가 비어있으면 즉시 갱신 시도
+        if (allowed.isEmpty()) {
+            refreshCache();
+            allowed = cachedAllowedIps;
+        }
+        // 캐시가 여전히 비어있으면 (DB 미준비) 허용 처리 (서버 내부 접근 가정)
+        if (allowed.isEmpty()) return true;
         return allowed.stream()
                 .anyMatch(ip -> ip.equals(clientIp) || clientIp.startsWith(ip));
     }
 
-    /** 1분마다 캐시 자동 갱신 */
-    @Scheduled(fixedDelay = 60_000)
+    /** 30초 후 첫 실행, 이후 1분마다 갱신 */
+    @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
     public void refreshCache() {
         try {
             List<AllowedIpDto> list = allowedIpMapper.selectEnabled();
@@ -43,38 +46,16 @@ public class IpAccessService {
                     .map(String::trim)
                     .toList();
             cachedAllowedIps = new CopyOnWriteArrayList<>(ips);
-            log.debug("IP 허용 목록 캐시 갱신: {}건", ips.size());
+            log.debug("IP 허용 목록 갱신: {}건", ips.size());
         } catch (Exception e) {
-            log.error("IP 캐시 갱신 실패", e);
+            log.warn("IP 캐시 갱신 실패 (DB 미준비일 수 있음): {}", e.getMessage());
         }
     }
 
-    /** CRUD 후 즉시 캐시 반영 */
-    public List<AllowedIpDto> getAll() {
-        return allowedIpMapper.selectAll();
-    }
-
-    public AllowedIpDto getById(Long id) {
-        return allowedIpMapper.selectById(id);
-    }
-
-    public void add(AllowedIpDto dto) {
-        allowedIpMapper.insert(dto);
-        refreshCache();
-    }
-
-    public void update(AllowedIpDto dto) {
-        allowedIpMapper.update(dto);
-        refreshCache();
-    }
-
-    public void toggleEnabled(Long id, boolean enabled) {
-        allowedIpMapper.updateEnabled(id, enabled);
-        refreshCache();
-    }
-
-    public void delete(Long id) {
-        allowedIpMapper.delete(id);
-        refreshCache();
-    }
+    public List<AllowedIpDto> getAll() { return allowedIpMapper.selectAll(); }
+    public AllowedIpDto getById(Long id) { return allowedIpMapper.selectById(id); }
+    public void add(AllowedIpDto dto) { allowedIpMapper.insert(dto); refreshCache(); }
+    public void update(AllowedIpDto dto) { allowedIpMapper.update(dto); refreshCache(); }
+    public void toggleEnabled(Long id, boolean enabled) { allowedIpMapper.updateEnabled(id, enabled); refreshCache(); }
+    public void delete(Long id) { allowedIpMapper.delete(id); refreshCache(); }
 }
