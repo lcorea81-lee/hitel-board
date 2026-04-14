@@ -8,9 +8,9 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mariadb://localhost:3306/LCOREA2?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    url: jdbc:mariadb://localhost:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
     username: root
-    password: '!!002013pK'   # ← 실제 비밀번호로 변경
+    password: your_password   # ← 실제 비밀번호로 변경
     driver-class-name: org.mariadb.jdbc.Driver
 
   thymeleaf:
@@ -30,6 +30,17 @@ pagehelper:
   reasonable: true
   support-methods-arguments: true
 
+# ── IP 접근 제어 ─────────────────────────────────
+# 허용할 IP를 쉼표로 구분하여 입력
+# 예) 단일 IP:      192.168.1.100
+# 예) 여러 IP:      192.168.1.100, 10.0.0.5
+# 예) 대역 prefix:  192.168.1.   (192.168.1.* 전체 허용)
+# 예) 로컬 포함:    127.0.0.1, 0:0:0:0:0:0:0:1, 192.168.1.100
+access:
+  allowed-ips: 127.0.0.1, 0:0:0:0:0:0:0:1   # ← 허용 IP로 변경
+
 logging:
   level:
     com.hitel.board.mapper: DEBUG
+    com.hitel.board.config: INFO
+    org.apache.tomcat.jni: ERROR
