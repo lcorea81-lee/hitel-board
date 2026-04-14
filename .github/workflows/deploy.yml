@@ -93,7 +93,7 @@ jobs:
               if ($allowed = 0) { return 403; }
               if ($http_user_agent ~* "(Googlebot|Bingbot|Yeti|NaverBot|DaumCrawler|GPTBot|ClaudeBot|CCBot|ChatGPT|anthropic-ai)") { return 403; }
               location / {
-                proxy_pass         http://hitel-board:8080;
+                proxy_pass         http://hitel-board:80;
                 proxy_set_header   Host              $host;
                 proxy_set_header   X-Real-IP         $remote_addr;
                 proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
@@ -112,7 +112,7 @@ jobs:
               container_name: hitel-nginx
               restart: unless-stopped
               ports:
-                - "8088:80"
+                - "80:80"
               volumes:
                 - nginx_sync:/etc/nginx-sync:ro
               depends_on:
