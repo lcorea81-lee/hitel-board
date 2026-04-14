@@ -30,6 +30,7 @@ pagehelper:
   reasonable: true
   support-methods-arguments: true
 
+
 logging:
   level:
     com.hitel.board.mapper: DEBUG

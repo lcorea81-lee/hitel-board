@@ -24,7 +24,7 @@ NAS SSH 접속
 ### 1-1. 저장소 생성 후 코드 푸시
 ```bash
 git init
-git remote add origin https://github.com/{your-username}/hitel-board.git
+git remote add origin https://github.com/lcorea81-lee/hitel-board.git
 git add .
 git commit -m "초기 커밋"
 git push -u origin main
