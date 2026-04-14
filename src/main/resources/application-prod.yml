@@ -1,0 +1,26 @@
+# 운영 환경 설정 (Docker 컨테이너 내부)
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  thymeleaf:
+    cache: true   # 운영에서는 캐시 ON
+
+logging:
+  level:
+    root: WARN
+    com.hitel.board: INFO
+    org.apache.tomcat.jni: ERROR
+  file:
+    name: /app/logs/hitel-board.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30

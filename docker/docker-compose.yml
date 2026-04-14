@@ -1,0 +1,100 @@
+version: '3.8'
+
+# ================================================================
+# 하이텔 축구 아카이브 — Synology NAS Docker Compose
+# 위치: /volume1/docker/hitel-board/docker-compose.yml
+#
+# 사용법:
+#   docker compose up -d          # 전체 시작
+#   docker compose down           # 전체 중지
+#   docker compose logs -f        # 로그 실시간
+#   docker compose restart hitel-board   # 앱만 재시작
+# ================================================================
+
+services:
+
+  # ── 앱 서버 ──────────────────────────────────────────────────
+  hitel-board:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER}/hitel-board:latest
+    container_name: hitel-board
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JAVA_OPTS: >-
+        --enable-native-access=ALL-UNNAMED
+        -Xms256m
+        -Xmx512m
+        -Djava.security.egd=file:/dev/./urandom
+
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+    volumes:
+      - ./logs:/app/logs
+
+    networks:
+      - hitel-net
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health 2>/dev/null || wget -qO- http://localhost:8080/ 2>/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ── MariaDB ───────────────────────────────────────────────────
+  mariadb:
+    image: mariadb:10.11
+    container_name: hitel-mariadb
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Seoul
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: hiteldb
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+
+    volumes:
+      - ./data/mariadb:/var/lib/mysql          # DB 데이터 영구 보존
+      - ./init:/docker-entrypoint-initdb.d     # 최초 실행 시 SQL 자동 실행
+      - ./conf/my.cnf:/etc/mysql/conf.d/my.cnf # MariaDB 튜닝 설정
+    
+    ports:
+      - "127.0.0.1:3306:3306"   # 루프백만 바인딩 (외부 직접 접근 차단)
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - hitel-net
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  hitel-net:
+    driver: bridge
+    name: hitel-net

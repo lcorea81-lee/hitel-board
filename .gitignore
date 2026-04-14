@@ -1,0 +1,20 @@
+# Maven
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 환경 설정 (절대 커밋 금지)
+src/main/resources/application-local.yml
+docker/.env
+
+# 로그
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
