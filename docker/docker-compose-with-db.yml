@@ -41,7 +41,7 @@ services:
       - mariadb_data:/var/lib/mysql
       - ./init:/docker-entrypoint-initdb.d
     ports:
-      - "3307:3306"   # 외부 3307 → 컨테이너 내부 3306 (기존 NAS 3306 충돌 방지)
+      - "3306:3306"   # 외부 3307 → 컨테이너 내부 3306 (기존 NAS 3306 충돌 방지)
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
