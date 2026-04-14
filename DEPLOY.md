@@ -57,7 +57,7 @@ DSM → 패키지 센터 → Docker 검색 후 설치
 
 ### 2-3. NAS SSH 접속
 ```bash
-ssh lcorea@192.168.0.4 -p 22
+ssh lcorea@192.168.219.2 -p 22
 ```
 
 ### 2-4. 배포 디렉토리 생성
@@ -78,7 +78,7 @@ ENV
 ### 2-6. 초기 스키마 복사
 ```bash
 # docker/init/01_schema.sql 을 NAS에 복사 (SCP 또는 직접 작성)
-scp docker/init/01_schema.sql lcorea@192.168.0.4:/volume1/docker/hitel-board/init/
+scp docker/init/01_schema.sql lcorea@192.168.219.2:/volume1/docker/hitel-board/init/
 ```
 
 ---
@@ -99,10 +99,10 @@ docker ps
 docker logs hitel-board
 
 # 접속 확인
-curl http://192.168.0.4:8080
+curl http://192.168.219.2:8080
 ```
 
-브라우저: `http://192.168.0.4:8080`
+브라우저: `http://192.168.219.2:8080`
 
 ---
 

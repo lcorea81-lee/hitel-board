@@ -25,8 +25,8 @@ mkdir -p /volume1/docker/hitel-board/init
 ### 1-4. docker-compose.yml 및 .env 파일 NAS에 업로드
 ```bash
 # 로컬 PC에서 실행 (scp 또는 FileStation 사용)
-scp docker/docker-compose.yml  lcorea@192.168.0.4:/volume1/docker/hitel-board/
-scp docker/init/01_schema.sql  lcorea@192.168.0.4:/volume1/docker/hitel-board/init/
+scp docker/docker-compose.yml  admin@NAS_IP:/volume1/docker/hitel-board/
+scp docker/init/01_schema.sql  admin@NAS_IP:/volume1/docker/hitel-board/init/
 ```
 
 ### 1-5. NAS에 .env 파일 생성
@@ -34,10 +34,10 @@ scp docker/init/01_schema.sql  lcorea@192.168.0.4:/volume1/docker/hitel-board/in
 # NAS SSH 접속 후
 cd /volume1/docker/hitel-board
 cat > .env << 'ENV'
-GITHUB_REPOSITORY_OWNER=lcorea81-lee
-DB_ROOT_PASSWORD=!!002013pK
-DB_USERNAME=hitel_db
-DB_PASSWORD=!!002013pK
+GITHUB_REPOSITORY_OWNER=your-github-username
+DB_ROOT_PASSWORD=강한비밀번호
+DB_USERNAME=hiteluser
+DB_PASSWORD=강한비밀번호2
 ENV
 ```
 
@@ -67,7 +67,7 @@ ENV
 ```bash
 # 로컬에서
 git init
-git remote add origin https://github.com/lcorea81-lee/hitel-board.git
+git remote add origin https://github.com/your-username/hitel-board.git
 git add .
 git commit -m "initial commit"
 git push origin main
@@ -131,7 +131,7 @@ docker-compose down && docker-compose up -d
 ```bash
 # NAS SSH에서 직접 실행
 docker exec -i hitel-mariadb \
-  mysql -u hiteluser -p hiteldb < /volume1/data/fanclub_boards_mariadb.sql
+  mysql -u hitel_db -p !!002013pK < /volume1/data/fanclub_boards_mariadb.sql
 ```
 
 ---
@@ -173,3 +173,113 @@ NAS에서 ghcr.io 로그인 시 `GITHUB_TOKEN` 대신 **PAT(Personal Access Toke
 #### 3. 워크플로우 변경 내용
 - `github.repository_owner` → `github.actor` (항상 개인 계정)
 - NAS 배포 시 `GHCR_TOKEN` 사용 (PAT)
+
+---
+
+## 오류 해결: permission denied - docker.sock
+
+### 원인
+SSH 로그인 계정이 `docker` 그룹에 속하지 않아 Docker 소켓 접근이 거부됩니다.
+
+### 해결 방법 2가지 중 선택
+
+#### 방법 A: sudo 사용 (권장 — 이미 워크플로우에 적용됨)
+NAS에서 SSH 접속 후 아래 명령으로 sudo 비밀번호 없이 docker 명령 실행 허용:
+
+```bash
+# NAS SSH 접속 후 root로 실행
+sudo synogroup --add docker admin    # admin 계정을 docker 그룹에 추가
+# 또는 직접 sudoers 편집
+echo "admin ALL=(ALL) NOPASSWD: /usr/local/bin/docker, /usr/local/bin/docker-compose" \
+  | sudo tee /etc/sudoers.d/docker-nopasswd
+```
+
+#### 방법 B: docker 그룹에 계정 추가 (sudo 불필요)
+```bash
+# NAS SSH 접속 후
+sudo synogroup --add docker admin   # admin 자리에 실제 NAS 계정명 입력
+
+# 그룹 적용 확인
+id admin   # docker 그룹 포함 여부 확인
+
+# SSH 재접속 후 적용됨 (재로그인 필요)
+docker ps   # sudo 없이 실행 확인
+```
+
+방법 B를 사용하면 `deploy.yml`의 `sudo docker` → `docker` 로 변경해도 됩니다.
+
+### NAS_PASSWORD에 sudo 비밀번호 포함 주의
+`appleboy/ssh-action`은 sudo 프롬프트에 자동 응답하지 않으므로
+**방법 A의 NOPASSWD 설정이 필수**입니다.
+
+---
+
+## Self-hosted Runner 설치 (SSH 타임아웃 문제 해결)
+
+GitHub Actions의 IP는 수시로 바뀌어 SSH 방화벽 화이트리스트로는 관리가 불가능합니다.
+**NAS 안에 Runner를 설치**하면 외부 SSH 연결 없이 NAS가 직접 배포를 처리합니다.
+
+### 구조 변경
+```
+[기존] GitHub Actions → SSH → NAS  (외부 접속 필요 ❌)
+[변경] GitHub Actions → ghcr.io 이미지 푸시
+       NAS Runner → 이미지 pull → docker-compose 재시작 ✅
+```
+
+---
+
+### 1. Runner 등록 토큰 발급
+
+**GitHub 저장소 → Settings → Actions → Runners → New self-hosted runner**
+- OS: Linux / Architecture: x64 선택
+- 화면에 표시된 **토큰** 복사 (60분 유효)
+
+---
+
+### 2. NAS에 .runner.env 파일 생성
+
+```bash
+# NAS SSH 접속 후
+cd /volume1/docker/hitel-board
+
+# Docker 그룹 GID 확인
+grep docker /etc/group | cut -d: -f3   # 예: 998
+
+# 환경변수 파일 생성
+cat > .runner.env << 'ENV'
+GITHUB_OWNER=your-github-username
+GITHUB_REPO=hitel-board
+RUNNER_TOKEN=발급받은토큰붙여넣기
+DOCKER_GID=998
+ENV
+```
+
+---
+
+### 3. Runner 컨테이너 시작
+
+```bash
+cd /volume1/docker/hitel-board
+docker-compose -f runner-compose.yml --env-file .runner.env up -d
+```
+
+---
+
+### 4. Runner 등록 확인
+
+**GitHub 저장소 → Settings → Actions → Runners**
+- `nas-runner` 상태가 **Idle** 이면 정상
+
+---
+
+### 5. 이후 자동 배포
+
+```bash
+git push origin main
+# → GitHub Actions 빌드 → ghcr.io 푸시
+# → NAS Runner가 감지 → pull → docker-compose 재시작
+```
+
+### Runner 토큰 만료 시 갱신
+토큰은 등록 시 1회만 사용하며 이후 자동 갱신됩니다.
+컨테이너가 재시작되면 토큰이 필요하므로 장기 실행 중에는 재시작 최소화 권장.

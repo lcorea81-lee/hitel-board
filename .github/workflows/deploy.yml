@@ -7,7 +7,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # github.actor = 실제 push한 개인 계정명 (조직 아님)
   IMAGE_NAME: ${{ github.actor }}/hitel-board
 
 jobs:
@@ -17,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write   # ghcr.io 쓰기 권한
+      packages: write
 
     steps:
       - name: 소스 체크아웃
@@ -48,7 +47,6 @@ jobs:
         with:
           context: .
           push: true
-          # 이미지 태그: ghcr.io/계정명/hitel-board:latest + sha 태그
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
@@ -69,29 +67,37 @@ jobs:
           username: ${{ secrets.NAS_USER }}
           password: ${{ secrets.NAS_PASSWORD }}
           port: ${{ secrets.NAS_SSH_PORT }}
-          envs: GITHUB_ACTOR,GITHUB_TOKEN
           script: |
             set -e
+
+            # 시놀로지 NAS는 docker가 /usr/local/bin 에 위치
+            DOCKER=/usr/local/bin/docker
+            COMPOSE=/usr/local/bin/docker-compose
+
+            # docker-compose 없으면 docker compose (V2) 시도
+            if [ ! -f "$COMPOSE" ]; then
+              COMPOSE="$DOCKER compose"
+            fi
+
             echo "=== 배포 시작: $(date) ==="
+            echo "Docker: $($DOCKER --version)"
 
             cd /volume1/docker/hitel-board
 
-            # ghcr.io 로그인 (NAS → GitHub Packages)
+            # ghcr.io 로그인
             echo "${{ secrets.GHCR_TOKEN }}" | \
-              docker login ghcr.io -u ${{ github.actor }} --password-stdin
+              $DOCKER login ghcr.io -u ${{ github.actor }} --password-stdin
 
             # 최신 이미지 Pull
-            docker pull ghcr.io/${{ github.actor }}/hitel-board:latest
-
-            # 기존 컨테이너 중지/제거
-            docker stop hitel-board 2>/dev/null || true
-            docker rm   hitel-board 2>/dev/null || true
+            $DOCKER pull ghcr.io/${{ github.actor }}/hitel-board:latest
 
             # docker-compose로 재시작
-            docker-compose up -d hitel-board
+            $COMPOSE down
+            $COMPOSE up -d
 
             # 오래된 이미지 정리
-            docker image prune -f
+            $DOCKER image prune -f
 
             echo "=== 배포 완료: $(date) ==="
-            docker ps --filter name=hitel-board --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+            $DOCKER ps --filter name=hitel-board \
+              --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"

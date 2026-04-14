@@ -9,7 +9,7 @@ server:
 spring:
   datasource:
     # 환경변수로 주입 (Docker/NAS), 없으면 로컬 기본값 사용
-    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://192.168.0.4:3306/hitel_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://192.168.219.2:3306/hitel_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
     username: ${SPRING_DATASOURCE_USERNAME:hitel_db}
     password: ${SPRING_DATASOURCE_PASSWORD:!!002013pK}
     driver-class-name: org.mariadb.jdbc.Driver
