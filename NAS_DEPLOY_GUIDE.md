@@ -131,7 +131,7 @@ docker-compose down && docker-compose up -d
 ```bash
 # NAS SSH에서 직접 실행
 docker exec -i hitel-mariadb \
-  mysql -u hitel_db -p !!002013pK < /volume1/data/fanclub_boards_mariadb.sql
+  mysql -u hiteluser -p hiteldb < /volume1/data/fanclub_boards_mariadb.sql
 ```
 
 ---
@@ -188,19 +188,19 @@ NAS에서 SSH 접속 후 아래 명령으로 sudo 비밀번호 없이 docker 명
 
 ```bash
 # NAS SSH 접속 후 root로 실행
-sudo synogroup --add docker lcorea    # lcorea 계정을 docker 그룹에 추가
+sudo synogroup --add docker admin    # admin 계정을 docker 그룹에 추가
 # 또는 직접 sudoers 편집
-echo "lcorea ALL=(ALL) NOPASSWD: /usr/local/bin/docker, /usr/local/bin/docker-compose" \
+echo "admin ALL=(ALL) NOPASSWD: /usr/local/bin/docker, /usr/local/bin/docker-compose" \
   | sudo tee /etc/sudoers.d/docker-nopasswd
 ```
 
 #### 방법 B: docker 그룹에 계정 추가 (sudo 불필요)
 ```bash
 # NAS SSH 접속 후
-sudo synogroup --add docker lcorea   # admin 자리에 실제 NAS 계정명 입력
+sudo synogroup --add docker admin   # admin 자리에 실제 NAS 계정명 입력
 
 # 그룹 적용 확인
-id lcorea   # docker 그룹 포함 여부 확인
+id admin   # docker 그룹 포함 여부 확인
 
 # SSH 재접속 후 적용됨 (재로그인 필요)
 docker ps   # sudo 없이 실행 확인
@@ -247,9 +247,9 @@ grep docker /etc/group | cut -d: -f3   # 예: 998
 
 # 환경변수 파일 생성
 cat > .runner.env << 'ENV'
-GITHUB_OWNER=lcorea81-lee
+GITHUB_OWNER=your-github-username
 GITHUB_REPO=hitel-board
-RUNNER_TOKEN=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
+RUNNER_TOKEN=발급받은토큰붙여넣기
 DOCKER_GID=998
 ENV
 ```

@@ -11,6 +11,7 @@ version: "3.9"
 #   DB_USERNAME=hitel_db
 #   DB_PASSWORD=!!002013pK
 #   GITHUB_ACTOR=lcorea81-lee
+
 services:
   hitel-board:
     image: ghcr.io/${GITHUB_ACTOR}/hitel-board:latest
@@ -19,48 +20,17 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://${DB_HOST:-host-gateway}:${DB_PORT:-3306}/${DB_NAME:-hitel_db}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
       - TZ=Asia/Seoul
-    depends_on:
-      hitel-mariadb:
-        condition: service_healthy
-    networks:
-      - hitel-net
+    extra_hosts:
+      - "host-gateway:host-gateway"   # 컨테이너 → NAS 호스트 접근
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-  hitel-mariadb:
-    image: mariadb:10.11
-    container_name: hitel-mariadb
-    restart: unless-stopped
-    environment:
-      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
-      - MYSQL_DATABASE=hiteldb
-      - MYSQL_USER=${DB_USERNAME}
-      - MYSQL_PASSWORD=${DB_PASSWORD}
-      - TZ=Asia/Seoul
-    volumes:
-      - mariadb_data:/var/lib/mysql
-      - ./init:/docker-entrypoint-initdb.d
-    ports:
-      - "3307:3306"   # 외부 3307 → 컨테이너 내부 3306 (기존 NAS 3306 충돌 방지)
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - hitel-net
-
-volumes:
-  mariadb_data:
-    driver: local
-
-networks:
-  hitel-net:
-    driver: bridge
+# ── MariaDB도 Docker로 함께 쓰고 싶다면 ─────────────
+# docker-compose-with-db.yml 파일을 사용하세요

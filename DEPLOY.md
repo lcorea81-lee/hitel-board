@@ -99,10 +99,10 @@ docker ps
 docker logs hitel-board
 
 # 접속 확인
-curl http://192.168.219.2:8080
+curl http://192.168.1.100:8080
 ```
 
-브라우저: `http://192.168.219.2:8080`
+브라우저: `http://NAS_IP:8080`
 
 ---
 
@@ -111,7 +111,7 @@ curl http://192.168.219.2:8080
 컨테이너가 실행 중인 상태에서:
 ```bash
 # NAS SSH 접속 후
-docker exec -i hitel-mariadb mariadb -u hitel_db -p !!002013pK \
+docker exec -i hitel-mariadb mariadb -u hiteluser -p hiteldb \
   < /path/to/fanclub_boards_mariadb.sql
 ```
 
