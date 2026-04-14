@@ -1,20 +1,28 @@
 # Maven
 target/
+*.jar
+*.war
 *.class
 
-# IDE
-.idea/
-*.iml
-.vscode/
+# Spring Boot
+application-local.yml
+application-prod.yml
 
-# 환경 설정 (절대 커밋 금지)
-src/main/resources/application-local.yml
+# 환경변수 (절대 커밋 금지)
+.env
 docker/.env
 
-# 로그
-logs/
-*.log
+# IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+logs/

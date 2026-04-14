@@ -24,7 +24,7 @@ NAS SSH 접속
 ### 1-1. 저장소 생성 후 코드 푸시
 ```bash
 git init
-git remote add origin https://github.com/lcorea81-lee/hitel-board.git
+git remote add origin https://github.com/{your-username}/hitel-board.git
 git add .
 git commit -m "초기 커밋"
 git push -u origin main
@@ -57,7 +57,7 @@ DSM → 패키지 센터 → Docker 검색 후 설치
 
 ### 2-3. NAS SSH 접속
 ```bash
-ssh admin@192.168.1.100 -p 22
+ssh lcorea@192.168.0.4 -p 22
 ```
 
 ### 2-4. 배포 디렉토리 생성
@@ -68,17 +68,17 @@ mkdir -p /volume1/docker/hitel-board/{data/mariadb,logs,init}
 ### 2-5. .env 파일 생성
 ```bash
 cat > /volume1/docker/hitel-board/.env << 'ENV'
-GITHUB_REPOSITORY_OWNER=your-github-username
-DB_ROOT_PASSWORD=your_root_password
-DB_USERNAME=hiteluser
-DB_PASSWORD=your_db_password
+GITHUB_REPOSITORY_OWNER=lcorea81-lee
+DB_ROOT_PASSWORD=!!002013pK
+DB_USERNAME=hitel_db
+DB_PASSWORD=!!002013pK
 ENV
 ```
 
 ### 2-6. 초기 스키마 복사
 ```bash
 # docker/init/01_schema.sql 을 NAS에 복사 (SCP 또는 직접 작성)
-scp docker/init/01_schema.sql admin@192.168.1.100:/volume1/docker/hitel-board/init/
+scp docker/init/01_schema.sql lcorea@192.168.0.4:/volume1/docker/hitel-board/init/
 ```
 
 ---
@@ -99,10 +99,10 @@ docker ps
 docker logs hitel-board
 
 # 접속 확인
-curl http://192.168.1.100:8080
+curl http://192.168.0.4:8080
 ```
 
-브라우저: `http://NAS_IP:8080`
+브라우저: `http://192.168.0.4:8080`
 
 ---
 
@@ -111,7 +111,7 @@ curl http://192.168.1.100:8080
 컨테이너가 실행 중인 상태에서:
 ```bash
 # NAS SSH 접속 후
-docker exec -i hitel-mariadb mariadb -u hiteluser -p hiteldb \
+docker exec -i hitel-mariadb mariadb -u hitel_db -p !!002013pK \
   < /path/to/fanclub_boards_mariadb.sql
 ```
 
