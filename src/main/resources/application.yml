@@ -36,3 +36,9 @@ logging:
     com.hitel.board.mapper: DEBUG
     com.hitel.board.config: INFO
     org.apache.tomcat.jni: ERROR
+
+# Nginx 자동 동기화 설정 (Docker 환경변수로 오버라이드 가능)
+nginx:
+  conf-path: ${NGINX_CONF_PATH:/etc/nginx-sync/nginx.conf}
+  container-name: hitel-nginx
+  reload-enabled: ${NGINX_RELOAD_ENABLED:false}

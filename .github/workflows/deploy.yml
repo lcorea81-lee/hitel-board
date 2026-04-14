@@ -10,7 +10,6 @@ env:
   IMAGE_NAME: ${{ github.actor }}/hitel-board
 
 jobs:
-  # ── 1단계: 빌드 & Docker 이미지 푸시 ─────────────
   build-and-push:
     name: Build & Push Image
     runs-on: ubuntu-latest
@@ -53,7 +52,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ── 2단계: NAS 배포 ───────────────────────────────
   deploy:
     name: Deploy to Synology NAS
     runs-on: ubuntu-latest
@@ -78,98 +76,171 @@ jobs:
             echo "=== 배포 시작: $(date) ==="
 
             DEPLOY_DIR=/volume1/docker/hitel-board
-            mkdir -p $DEPLOY_DIR/init
+            mkdir -p $DEPLOY_DIR/init $DEPLOY_DIR/nginx
             cd $DEPLOY_DIR
 
-            # 충돌 파일 모두 제거
             rm -f compose.yaml compose.yml docker-compose.yaml
 
-            # ── init SQL (최초 1회 자동 실행) ──────────────
-            printf '%s\n' \
-              'SET NAMES utf8mb4;' \
-              'CREATE TABLE IF NOT EXISTS allowed_ips (' \
-              '    id          INT NOT NULL AUTO_INCREMENT PRIMARY KEY,' \
-              '    ip_address  VARCHAR(50)  NOT NULL UNIQUE,' \
-              '    description VARCHAR(200),' \
-              '    enabled     TINYINT(1)   NOT NULL DEFAULT 1,' \
-              '    created_at  TIMESTAMP    NOT NULL DEFAULT NOW(),' \
-              '    updated_at  TIMESTAMP    NOT NULL DEFAULT NOW() ON UPDATE NOW()' \
-              ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;' \
-              "INSERT IGNORE INTO allowed_ips (ip_address, description) VALUES ('127.0.0.1','로컬호스트 IPv4'),('0:0:0:0:0:0:0:1','로컬호스트 IPv6');" \
-              > init/01_schema.sql
+            # ── init SQL ────────────────────────────────────────
+            cat > init/01_schema.sql << 'INITSQL'
+SET NAMES utf8mb4;
+CREATE TABLE IF NOT EXISTS allowed_ips (
+    id          INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    ip_address  VARCHAR(50)  NOT NULL UNIQUE,
+    description VARCHAR(200),
+    enabled     TINYINT(1)   NOT NULL DEFAULT 1,
+    created_at  TIMESTAMP    NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMP    NOT NULL DEFAULT NOW() ON UPDATE NOW()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO allowed_ips (ip_address, description) VALUES
+    ('127.0.0.1','로컬호스트 IPv4'),('0:0:0:0:0:0:0:1','로컬호스트 IPv6');
+INITSQL
 
-            # ── docker-compose.yml 생성 ─────────────────────
-            printf '%s\n' \
-              'version: "3.9"' \
-              'services:' \
-              '  hitel-board:' \
-              '    image: ghcr.io/${{ github.actor }}/hitel-board:latest' \
-              '    container_name: hitel-board' \
-              '    restart: unless-stopped' \
-              '    ports:' \
-              '      - "8080:8080"' \
-              '    environment:' \
-              '      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul' \
-              '      - SPRING_DATASOURCE_USERNAME=${{ secrets.DB_USERNAME }}' \
-              '      - SPRING_DATASOURCE_PASSWORD=${{ secrets.DB_PASSWORD }}' \
-              '      - TZ=Asia/Seoul' \
-              '    depends_on:' \
-              '      hitel-mariadb:' \
-              '        condition: service_healthy' \
-              '    networks:' \
-              '      - hitel-net' \
-              '    logging:' \
-              '      driver: "json-file"' \
-              '      options:' \
-              '        max-size: "10m"' \
-              '        max-file: "3"' \
-              '  hitel-mariadb:' \
-              '    image: mariadb:10.11' \
-              '    container_name: hitel-mariadb' \
-              '    restart: unless-stopped' \
-              '    environment:' \
-              '      - MYSQL_ROOT_PASSWORD=${{ secrets.DB_ROOT_PASSWORD }}' \
-              '      - MYSQL_DATABASE=hiteldb' \
-              '      - MYSQL_USER=${{ secrets.DB_USERNAME }}' \
-              '      - MYSQL_PASSWORD=${{ secrets.DB_PASSWORD }}' \
-              '      - TZ=Asia/Seoul' \
-              '    volumes:' \
-              '      - mariadb_data:/var/lib/mysql' \
-              '      - ./init:/docker-entrypoint-initdb.d' \
-              '    ports:' \
-              '      - "3307:3306"' \
-              '    healthcheck:' \
-              '      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]' \
-              '      interval: 10s' \
-              '      timeout: 5s' \
-              '      retries: 10' \
-              '    networks:' \
-              '      - hitel-net' \
-              'volumes:' \
-              '  mariadb_data:' \
-              '    driver: local' \
-              'networks:' \
-              '  hitel-net:' \
-              '    driver: bridge' \
-              > docker-compose.yml
+            # ── nginx.conf 초기 생성 (이후 DB에서 자동 갱신됨) ──
+            # Spring 앱이 DB의 allowed_ips 테이블을 읽어 1분마다 자동 갱신
+            # /admin/ip 화면에서 IP 추가/삭제 시 즉시 반영
+            if [ ! -f nginx/nginx.conf ]; then
+              cat > nginx/nginx.conf << 'NGINXEOF'
+events { worker_connections 1024; }
+http {
+  geo $allowed {
+    default   0;
+    127.0.0.1 1;
+    ::1       1;
+  }
+  log_format main '$remote_addr [$time_local] "$request" $status allowed=$allowed';
+  access_log /var/log/nginx/access.log main;
+  error_log  /var/log/nginx/error.log warn;
+  server {
+    listen 80;
+    server_name _;
+    if ($allowed = 0) { return 403; }
+    if ($http_user_agent ~* "(Googlebot|Bingbot|Yeti|NaverBot|DaumCrawler|GPTBot|ClaudeBot|CCBot|ChatGPT|anthropic-ai)") { return 403; }
+    location / {
+      proxy_pass         http://hitel-board:8080;
+      proxy_set_header   Host              $host;
+      proxy_set_header   X-Real-IP         $remote_addr;
+      proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+      proxy_read_timeout 60s;
+    }
+  }
+}
+NGINXEOF
+              echo "nginx.conf 초기 생성 완료"
+            else
+              echo "nginx.conf 기존 파일 유지 (DB 관리 중)"
+            fi
 
-            echo "=== 생성된 docker-compose.yml ==="
+            # ── docker-compose.yml 생성 ──────────────────────────
+            cat > docker-compose.yml << 'COMPOSEEOF'
+version: "3.9"
+services:
+
+  hitel-nginx:
+    image: nginx:alpine
+    container_name: hitel-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - nginx_sync:/etc/nginx-sync:ro
+    depends_on:
+      - hitel-board
+    networks:
+      - hitel-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: >
+      sh -c "while :; do
+        if [ -f /etc/nginx-sync/nginx.conf ]; then
+          cp /etc/nginx-sync/nginx.conf /etc/nginx/nginx.conf;
+          nginx -t 2>/dev/null && nginx -s reload 2>/dev/null || true;
+        fi;
+        sleep 10;
+      done & nginx -g 'daemon off;'"
+
+  hitel-board:
+    image: BOARD_IMAGE_PLACEHOLDER
+    container_name: hitel-board
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      - SPRING_DATASOURCE_USERNAME=DB_USER_PLACEHOLDER
+      - SPRING_DATASOURCE_PASSWORD=DB_PASS_PLACEHOLDER
+      - TZ=Asia/Seoul
+      - NGINX_RELOAD_ENABLED=true
+      - NGINX_CONF_PATH=/etc/nginx-sync/nginx.conf
+    volumes:
+      - nginx_sync:/etc/nginx-sync
+    depends_on:
+      hitel-mariadb:
+        condition: service_healthy
+    networks:
+      - hitel-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  hitel-mariadb:
+    image: mariadb:10.11
+    container_name: hitel-mariadb
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=DB_ROOT_PLACEHOLDER
+      - MYSQL_DATABASE=hiteldb
+      - MYSQL_USER=DB_USER_PLACEHOLDER
+      - MYSQL_PASSWORD=DB_PASS_PLACEHOLDER
+      - TZ=Asia/Seoul
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hitel-net
+
+volumes:
+  mariadb_data:
+    driver: local
+  nginx_sync:
+    driver: local
+
+networks:
+  hitel-net:
+    driver: bridge
+COMPOSEEOF
+
+            # Secret 값으로 플레이스홀더 치환
+            sed -i "s|BOARD_IMAGE_PLACEHOLDER|ghcr.io/${{ github.actor }}/hitel-board:latest|g" docker-compose.yml
+            sed -i "s|DB_USER_PLACEHOLDER|${{ secrets.DB_USERNAME }}|g"     docker-compose.yml
+            sed -i "s|DB_PASS_PLACEHOLDER|${{ secrets.DB_PASSWORD }}|g"     docker-compose.yml
+            sed -i "s|DB_ROOT_PLACEHOLDER|${{ secrets.DB_ROOT_PASSWORD }}|g" docker-compose.yml
+
+            echo "=== 생성된 파일 확인 ==="
             cat docker-compose.yml
+            echo "--- nginx.conf ---"
+            cat nginx/nginx.conf
 
-            # ghcr.io 로그인
+            # ghcr.io 로그인 & 이미지 Pull
             echo "${{ secrets.GHCR_TOKEN }}" | \
               sudo $DOCKER login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            # 최신 이미지 Pull
             sudo $DOCKER pull ghcr.io/${{ github.actor }}/hitel-board:latest
 
             # 재시작
             sudo $COMPOSE down --remove-orphans
             sudo $COMPOSE up -d
 
-            # 오래된 이미지 정리
             sudo $DOCKER image prune -f
 
             echo "=== 배포 완료: $(date) ==="
-            sudo $DOCKER ps --filter name=hitel-board \
-              --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+            sudo $DOCKER ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
