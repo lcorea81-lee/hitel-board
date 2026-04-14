@@ -25,8 +25,8 @@ mkdir -p /volume1/docker/hitel-board/init
 ### 1-4. docker-compose.yml 및 .env 파일 NAS에 업로드
 ```bash
 # 로컬 PC에서 실행 (scp 또는 FileStation 사용)
-scp docker/docker-compose.yml  admin@NAS_IP:/volume1/docker/hitel-board/
-scp docker/init/01_schema.sql  admin@NAS_IP:/volume1/docker/hitel-board/init/
+scp docker/docker-compose.yml  lcorea@192.168.0.4:/volume1/docker/hitel-board/
+scp docker/init/01_schema.sql  lcorea@192.168.0.4:/volume1/docker/hitel-board/init/
 ```
 
 ### 1-5. NAS에 .env 파일 생성
@@ -34,10 +34,10 @@ scp docker/init/01_schema.sql  admin@NAS_IP:/volume1/docker/hitel-board/init/
 # NAS SSH 접속 후
 cd /volume1/docker/hitel-board
 cat > .env << 'ENV'
-GITHUB_REPOSITORY_OWNER=your-github-username
-DB_ROOT_PASSWORD=강한비밀번호
-DB_USERNAME=hiteluser
-DB_PASSWORD=강한비밀번호2
+GITHUB_REPOSITORY_OWNER=lcorea81-lee
+DB_ROOT_PASSWORD=!!002013pK
+DB_USERNAME=hitel_db
+DB_PASSWORD=!!002013pK
 ENV
 ```
 
@@ -67,7 +67,7 @@ ENV
 ```bash
 # 로컬에서
 git init
-git remote add origin https://github.com/your-username/hitel-board.git
+git remote add origin https://github.com/lcorea81-lee/hitel-board.git
 git add .
 git commit -m "initial commit"
 git push origin main
