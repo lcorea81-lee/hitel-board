@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>서버 오류 | 하이텔 축구 아카이브</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/board.css}"/>
+    <style>
+        .err-wrap{max-width:480px;margin:80px auto;text-align:center;padding:0 24px;}
+        .err-code{font-family:var(--font-mono);font-size:72px;font-weight:700;color:var(--yellow);line-height:1;margin-bottom:16px;text-shadow:0 0 40px rgba(251,191,36,.3);}
+        .err-title{font-size:20px;font-weight:700;margin-bottom:10px;}
+        .err-desc{font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:8px;}
+        .err-detail{font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono);margin-bottom:32px;word-break:break-all;}
+        .err-badge{display:inline-block;background:rgba(3,105,161,.25);color:var(--accent);border:1px solid rgba(56,189,248,.2);border-radius:4px;padding:2px 8px;font-family:var(--font-mono);font-size:11px;font-weight:700;margin-bottom:16px;}
+    </style>
+</head>
+<body>
+<main class="main-wrap">
+    <div class="err-wrap">
+        <div class="err-badge">HITEL ARCHIVE</div>
+        <div class="err-code">500</div>
+        <div class="err-title">서버 오류가 발생했습니다</div>
+        <div class="err-desc">잠시 후 다시 시도해 주세요.</div>
+        <div class="err-detail" th:if="${message}" th:text="${message}"></div>
+        <a th:href="@{/board/list}" class="btn-back">← 목록으로</a>
+    </div>
+</main>
+</body>
+</html>
