@@ -104,12 +104,15 @@ jobs:
               image: mariadb:10.11
               container_name: hitel-mariadb
               restart: unless-stopped
+              ports:
+                - "3306:3306"
               environment:
                 - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
                 - MYSQL_DATABASE=hiteldb
                 - MYSQL_USER=${DB_USERNAME}
                 - MYSQL_PASSWORD=${DB_PASSWORD}
                 - TZ=Asia/Seoul
+                - MARIADB_AUTO_UPGRADE=1
               volumes:
                 - mariadb_data:/var/lib/mysql
               healthcheck:
