@@ -53,13 +53,14 @@ img { max-width: 100%; }
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
-    height: var(--header-h);
+    display: flex;
+    flex-direction: column;
 }
 .header-inner {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 16px;
-    height: 100%;
+    height: var(--header-h);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -130,6 +131,7 @@ img { max-width: 100%; }
     gap: 6px;
     z-index: 190;
     box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    justify-content: center;
 }
 .board-nav.open { display: flex; }
 
@@ -581,21 +583,28 @@ img { max-width: 100%; }
     /* 헤더 데스크탑 */
     .logo-sub { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
     .nav-toggle { display: none; }
+    .nav-toggle { display: none; }
     .board-nav {
         position: static;
         display: flex !important;
-        background: none;
+        background: var(--bg2);
         border: none;
-        padding: 0;
+        border-top: 1px solid var(--border2);
+        padding: 8px 16px;
         box-shadow: none;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        margin-left: auto;
-        gap: 2px;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
     }
-    .board-nav::-webkit-scrollbar { display: none; }
-    .nav-all, .nav-board { border-radius: 6px; padding: 5px 10px; background: transparent; border-color: transparent; }
+    .nav-all, .nav-board {
+        border-radius: 6px;
+        padding: 4px 10px;
+        background: transparent;
+        border-color: transparent;
+        white-space: nowrap;
+        font-size: 12px;
+    }
     .nav-all.active, .nav-board.active { background: var(--accent-dark); border-color: var(--accent-dark); }
 
     .main-wrap { padding: 24px 24px 60px; }
