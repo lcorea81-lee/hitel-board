@@ -671,3 +671,25 @@ img { max-width: 100%; }
     .pg-btn, .pg-num { min-height: 44px; min-width: 44px; }
     .btn-back, .btn-search, .btn-reset { min-height: 44px; }
 }
+
+/* ── VIEW 페이지 하단 목록 ───────────────────────── */
+.view-list-section {
+    margin-top: 20px;
+}
+.view-search {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+/* 현재 보고 있는 글 강조 */
+.post-card-active {
+    background: rgba(56,189,248,.07) !important;
+    border-left: 3px solid var(--accent);
+}
+.tr-active {
+    background: rgba(56,189,248,.06) !important;
+}
+.tr-active .post-link { color: var(--accent) !important; font-weight: 600; }

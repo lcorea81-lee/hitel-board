@@ -23,6 +23,15 @@ spring:
     encoding: UTF-8
     cache: false
 
+  web:
+    resources:
+      cache:
+        period: 0                        # 정적 리소스 캐시 비활성화
+        cachecontrol:
+          no-cache: true
+          no-store: true
+          must-revalidate: true
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.hitel.board.dto

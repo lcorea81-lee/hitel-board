@@ -4,6 +4,9 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
     <meta name="theme-color" content="#0b0f14"/>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="0"/>
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet"/>
     <meta name="googlebot" content="noindex, nofollow"/>
     <meta name="Bingbot" content="noindex, nofollow"/>
@@ -15,7 +18,7 @@
 </head>
 <body>
 
-<!-- ── HEADER ─────────────────────────────── -->
+<!-- HEADER -->
 <header class="site-header">
     <div class="header-inner">
         <a class="logo-area" th:href="@{/board/list}">
@@ -39,7 +42,7 @@
 
 <main class="main-wrap view-wrap">
 
-    <!-- ── 뒤로가기 ────────────────────────── -->
+    <!-- 뒤로가기 -->
     <div class="back-bar">
         <a th:href="@{/board/list(boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${search.page})}"
            class="btn-back">&#8592; 목록</a>
@@ -47,11 +50,11 @@
             <a th:href="@{/board/list(boardId=${post.boardId})}"
                th:text="${post.boardName}">게시판</a>
             <span class="bc-sep">›</span>
-            <span>상세보기</span>
+            <span th:text="${post.title}">제목</span>
         </span>
     </div>
 
-    <!-- ── 게시글 본문 ────────────────────── -->
+    <!-- 게시글 본문 -->
     <article class="post-article">
         <header class="post-header">
             <div class="post-meta-top">
@@ -87,29 +90,26 @@
         </div>
     </article>
 
-    <!-- ── 이전/다음 글 ──────────────────── -->
+    <!-- 이전/다음 글 -->
     <nav class="post-nav">
         <div class="pn-item" th:if="${prev != null}">
             <span class="pn-label">▲ 이전</span>
             <div class="pn-info">
-                <a th:href="@{/board/view/{id}(id=${prev.id})}"
+                <a th:href="@{/board/view/{id}(id=${prev.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${search.page})}"
                    th:text="${prev.title}" class="pn-link"></a>
-                <span class="pn-date"
-                      th:text="${#temporals.format(prev.writtenAt,'yy-MM-dd')}"></span>
+                <span class="pn-date" th:text="${#temporals.format(prev.writtenAt,'yy-MM-dd')}"></span>
             </div>
         </div>
         <div class="pn-item" th:if="${prev == null}">
             <span class="pn-label">▲ 이전</span>
             <span class="pn-none">이전 글이 없습니다</span>
         </div>
-
         <div class="pn-item" th:if="${next != null}">
             <span class="pn-label">▼ 다음</span>
             <div class="pn-info">
-                <a th:href="@{/board/view/{id}(id=${next.id})}"
+                <a th:href="@{/board/view/{id}(id=${next.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${search.page})}"
                    th:text="${next.title}" class="pn-link"></a>
-                <span class="pn-date"
-                      th:text="${#temporals.format(next.writtenAt,'yy-MM-dd')}"></span>
+                <span class="pn-date" th:text="${#temporals.format(next.writtenAt,'yy-MM-dd')}"></span>
             </div>
         </div>
         <div class="pn-item" th:if="${next == null}">
@@ -117,6 +117,136 @@
             <span class="pn-none">다음 글이 없습니다</span>
         </div>
     </nav>
+
+    <!-- ── 검색 + 목록 ────────────────────────── -->
+    <section class="view-list-section">
+
+        <!-- 검색 폼 -->
+        <div class="view-search">
+            <form th:action="@{/board/list}" method="get" id="viewSearchForm">
+                <input type="hidden" name="boardId" th:value="${post.boardId}"/>
+                <div class="search-row">
+                    <div class="search-field">
+                        <span class="field-label">작성자</span>
+                        <input type="text" name="authorName" class="inp-keyword"
+                               th:value="${search.authorName}" placeholder="이름 또는 아이디"/>
+                    </div>
+                    <div class="search-field">
+                        <span class="field-label">제목+내용</span>
+                        <input type="text" name="keyword" class="inp-keyword"
+                               th:value="${search.keyword}" placeholder="제목 또는 내용"/>
+                    </div>
+                    <div class="search-date">
+                        <span class="field-label">날짜</span>
+                        <input type="date" name="dateFrom" class="inp-date" th:value="${search.dateFrom}"/>
+                        <span class="date-sep">~</span>
+                        <input type="date" name="dateTo" class="inp-date" th:value="${search.dateTo}"/>
+                    </div>
+                    <div class="search-actions">
+                        <button type="submit" class="btn-search">검색</button>
+                        <a th:href="@{/board/list(boardId=${post.boardId})}" class="btn-reset">초기화</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 결과 정보 -->
+        <div class="result-info" th:if="${pageInfo != null}">
+            <span class="result-count">총
+                <strong th:text="${#numbers.formatInteger(pageInfo.total,1,'COMMA')}">0</strong>건
+            </span>
+            <span><th:block th:text="${pageInfo.pageNum}"/>/<th:block th:text="${pageInfo.pages}"/> 페이지</span>
+        </div>
+
+        <!-- 목록 (모바일: 카드 / 데스크탑: 테이블) -->
+        <div th:if="${pageInfo != null and !#lists.isEmpty(pageInfo.list)}">
+
+            <!-- 모바일 카드 -->
+            <div class="post-cards">
+                <a th:each="item : ${pageInfo.list}"
+                   th:href="@{/board/view/{id}(id=${item.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${pageInfo.pageNum})}"
+                   th:classappend="${item.id == post.id} ? ' post-card-active'"
+                   class="post-card">
+                    <div class="card-top">
+                        <span class="board-badge" th:text="${item.boardName}"></span>
+                        <span th:if="${item.categoryName != null}"
+                              class="cat-tag" th:text="'['+${item.categoryName}+']'"></span>
+                        <span class="card-no" th:text="'#'+${item.postNo}"></span>
+                    </div>
+                    <div class="card-title" th:text="${item.title}"></div>
+                    <div class="card-meta">
+                        <span class="meta-author" th:text="${item.displayName}"></span>
+                        <span class="meta-id" th:text="'('+${item.username}+')'"></span>
+                        <span class="meta-dot">·</span>
+                        <span class="meta-date" th:text="${#temporals.format(item.writtenAt,'yy-MM-dd')}"></span>
+                        <span class="meta-view" th:text="'조회 '+${item.viewCount}"></span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- 데스크탑 테이블 -->
+            <table class="post-table">
+                <colgroup>
+                    <col style="width:60px"/>
+                    <col style="width:100px"/>
+                    <col/>
+                    <col style="width:130px"/>
+                    <col style="width:80px"/>
+                    <col style="width:50px"/>
+                </colgroup>
+                <thead>
+                <tr>
+                    <th>번호</th><th>게시판</th><th>제목</th>
+                    <th>작성자</th><th>날짜</th><th>조회</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${pageInfo.list}"
+                    th:classappend="${item.id == post.id} ? ' tr-active'">
+                    <td class="td-no" th:text="${item.postNo}"></td>
+                    <td class="td-board">
+                        <a th:href="@{/board/list(boardId=${item.boardId})}"
+                           th:text="${item.boardName}" class="board-badge"></a>
+                    </td>
+                    <td>
+                        <a th:href="@{/board/view/{id}(id=${item.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${pageInfo.pageNum})}"
+                           class="post-link">
+                            <span th:if="${item.categoryName != null}"
+                                  class="cat-tag" th:text="'['+${item.categoryName}+']'"></span>
+                            <th:block th:text="${item.title}"/>
+                        </a>
+                    </td>
+                    <td class="td-author">
+                        <span class="author-name" th:text="${item.displayName}"></span>
+                        <span class="author-id" th:text="'('+${item.username}+')'"></span>
+                    </td>
+                    <td class="td-date" th:text="${#temporals.format(item.writtenAt,'yy-MM-dd')}"></td>
+                    <td class="td-view" th:text="${item.viewCount}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="no-data" th:if="${pageInfo == null or #lists.isEmpty(pageInfo.list)}">
+            검색 결과가 없습니다.
+        </div>
+
+        <!-- 페이지네이션 -->
+        <nav class="pagination" th:if="${pageInfo != null and pageInfo.pages > 1}">
+            <a th:if="${pageInfo.hasPreviousPage}"
+               th:href="@{/board/view/{id}(id=${post.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${pageInfo.prePage})}"
+               class="pg-btn">&#8249;</a>
+            <a th:each="num : ${pageInfo.navigatepageNums}"
+               th:href="@{/board/view/{id}(id=${post.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${num})}"
+               th:text="${num}"
+               th:classappend="${num == pageInfo.pageNum} ? ' pg-current'"
+               class="pg-num"></a>
+            <a th:if="${pageInfo.hasNextPage}"
+               th:href="@{/board/view/{id}(id=${post.id},boardId=${search.boardId},keyword=${search.keyword},authorName=${search.authorName},dateFrom=${search.dateFrom},dateTo=${search.dateTo},page=${pageInfo.nextPage})}"
+               class="pg-btn">&#8250;</a>
+        </nav>
+
+    </section>
 
 </main>
 
