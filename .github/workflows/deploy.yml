@@ -170,12 +170,21 @@ jobs:
             fi
 
             cd /volume1/docker/hitel-board
+
+            # 충돌 파일 및 이전 버전 파일 모두 강제 제거
             rm -f compose.yaml compose.yml docker-compose.yaml
+
+            # SCP 전송된 docker-compose.yml 확인
+            echo "=== docker-compose.yml 내용 ==="
+            cat docker-compose.yml | grep -E "image:|DATASOURCE_URL|ports:"
+            echo "================================"
 
             echo "${{ secrets.GHCR_TOKEN }}" | sudo $DOCKER login ghcr.io -u ${{ github.actor }} --password-stdin
             sudo $DOCKER pull ghcr.io/${{ github.actor }}/hitel-board:latest
 
+            # 기존 컨테이너 완전 정리 후 재시작
             sudo $COMPOSE down --remove-orphans
+            sudo $DOCKER rm -f hitel-board hitel-mariadb 2>/dev/null || true
             sudo $COMPOSE up -d
             sudo $DOCKER image prune -f
 
