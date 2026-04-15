@@ -70,11 +70,6 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
         run: |
-          mkdir -p deploy/init
-
-          # init SQL
-          cp docker/init/01_schema.sql deploy/init/01_schema.sql
-
           # docker-compose.yml
           cat > deploy/docker-compose.yml << EOF
           version: "3.9"
@@ -115,7 +110,6 @@ jobs:
                 - TZ=Asia/Seoul
               volumes:
                 - mariadb_data:/var/lib/mysql
-                - ./init:/docker-entrypoint-initdb.d
               healthcheck:
                 test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
                 interval: 10s
