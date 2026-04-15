@@ -70,6 +70,8 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
         run: |
+          mkdir -p deploy
+
           # docker-compose.yml
           cat > deploy/docker-compose.yml << EOF
           version: "3.9"

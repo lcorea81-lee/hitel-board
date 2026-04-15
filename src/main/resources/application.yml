@@ -8,9 +8,9 @@ server:
 
 spring:
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://192.168.219.2:3307/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
-    username: ${SPRING_DATASOURCE_USERNAME:hitel_db}
-    password: ${SPRING_DATASOURCE_PASSWORD:!!002013pK}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://localhost:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:your_password}
     driver-class-name: org.mariadb.jdbc.Driver
     hikari:
       connection-timeout: 30000
