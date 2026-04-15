@@ -8,11 +8,16 @@ server:
 
 spring:
   datasource:
-    # 환경변수로 주입 (Docker/NAS), 없으면 로컬 기본값 사용
-    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://192.168.219.2:3307/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://192.168.219.2:33067hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
     username: ${SPRING_DATASOURCE_USERNAME:hitel_db}
     password: ${SPRING_DATASOURCE_PASSWORD:!!002013pK}
     driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      initialization-fail-timeout: -1
+      connection-test-query: SELECT 1
+      maximum-pool-size: 10
+      minimum-idle: 2
 
   thymeleaf:
     encoding: UTF-8
@@ -36,9 +41,3 @@ logging:
     com.hitel.board.mapper: DEBUG
     com.hitel.board.config: INFO
     org.apache.tomcat.jni: ERROR
-
-# Nginx 자동 동기화 설정 (Docker 환경변수로 오버라이드 가능)
-nginx:
-  conf-path: ${NGINX_CONF_PATH:/etc/nginx-sync/nginx.conf}
-  container-name: hitel-nginx
-  reload-enabled: ${NGINX_RELOAD_ENABLED:false}

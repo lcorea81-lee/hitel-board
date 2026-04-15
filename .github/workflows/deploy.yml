@@ -70,84 +70,28 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
         run: |
-          mkdir -p deploy/init deploy/nginx
+          mkdir -p deploy/init
 
           # init SQL
           cp docker/init/01_schema.sql deploy/init/01_schema.sql
 
-          # nginx.conf (초기값 - 이후 DB에서 자동 갱신)
-          cat > deploy/nginx/nginx.conf << 'EOF'
-          events { worker_connections 1024; }
-          http {
-            geo $allowed {
-              default   0;
-              127.0.0.1 1;
-              ::1       1;
-            }
-            log_format main '$remote_addr [$time_local] "$request" $status allowed=$allowed';
-            access_log /var/log/nginx/access.log main;
-            error_log  /var/log/nginx/error.log warn;
-            server {
-              listen 80;
-              server_name _;
-              if ($allowed = 0) { return 403; }
-              if ($http_user_agent ~* "(Googlebot|Bingbot|Yeti|NaverBot|DaumCrawler|GPTBot|ClaudeBot|CCBot|ChatGPT|anthropic-ai)") { return 403; }
-              location / {
-                proxy_pass         http://hitel-board:80;
-                proxy_set_header   Host              $host;
-                proxy_set_header   X-Real-IP         $remote_addr;
-                proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-                proxy_read_timeout 60s;
-              }
-            }
-          }
-          EOF
-
-          # docker-compose.yml (변수 치환)
+          # docker-compose.yml
           cat > deploy/docker-compose.yml << EOF
           version: "3.9"
           services:
-            hitel-nginx:
-              image: nginx:alpine
-              container_name: hitel-nginx
-              restart: unless-stopped
-              ports:
-                - "80:80"
-              volumes:
-                - nginx_sync:/etc/nginx-sync:ro
-              depends_on:
-                - hitel-board
-              networks:
-                - hitel-net
-              logging:
-                driver: "json-file"
-                options:
-                  max-size: "10m"
-                  max-file: "3"
-              command: >
-                sh -c "while :; do
-                  if [ -f /etc/nginx-sync/nginx.conf ]; then
-                    cp /etc/nginx-sync/nginx.conf /etc/nginx/nginx.conf;
-                    nginx -t 2>/dev/null && nginx -s reload 2>/dev/null || true;
-                  fi;
-                  sleep 10;
-                done & nginx -g 'daemon off;'"
-
             hitel-board:
               image: ghcr.io/${GITHUB_ACTOR}/hitel-board:latest
               container_name: hitel-board
               restart: unless-stopped
-              expose:
-                - "8080"
+              ports:
+                - "8080:8080"
               environment:
                 - SPRING_DATASOURCE_URL=jdbc:mariadb://hitel-mariadb:3306/hiteldb?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
                 - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
                 - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
                 - TZ=Asia/Seoul
-                - NGINX_RELOAD_ENABLED=true
-                - NGINX_CONF_PATH=/etc/nginx-sync/nginx.conf
-              volumes:
-                - nginx_sync:/etc/nginx-sync
+                - DB_HOST=hitel-mariadb
+                - DB_PORT=3306
               depends_on:
                 hitel-mariadb:
                   condition: service_healthy
@@ -182,8 +126,6 @@ jobs:
 
           volumes:
             mariadb_data:
-              driver: local
-            nginx_sync:
               driver: local
 
           networks:
