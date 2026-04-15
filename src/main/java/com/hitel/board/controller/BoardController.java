@@ -34,9 +34,9 @@ public class BoardController {
         PostDto post = postService.getPost(id);
         if (post == null) return "redirect:/board/list";
 
-        // 같은 게시판의 목록 (현재 검색 조건 유지, 같은 boardId)
+        // 하단 목록: boardId 없이 전체 검색
         SearchDto listSearch = new SearchDto();
-        listSearch.setBoardId(post.getBoardId());
+        listSearch.setBoardId(null);  // 항상 전체 게시판
         listSearch.setKeyword(search.getKeyword());
         listSearch.setAuthorName(search.getAuthorName());
         listSearch.setDateFrom(search.getDateFrom());
