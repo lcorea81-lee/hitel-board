@@ -25,8 +25,8 @@ mkdir -p /volume1/docker/hitel-board/init
 ### 1-4. docker-compose.yml 및 .env 파일 NAS에 업로드
 ```bash
 # 로컬 PC에서 실행 (scp 또는 FileStation 사용)
-scp docker/docker-compose.yml  admin@NAS_IP:/volume1/docker/hitel-board/
-scp docker/init/01_schema.sql  admin@NAS_IP:/volume1/docker/hitel-board/init/
+scp docker/docker-compose.yml  lcorea@NAS_IP:/volume1/docker/stamp/
+scp docker/init/01_schema.sql  admin@NAS_IP:/volume1/docker/stamp/init/
 ```
 
 ### 1-5. NAS에 .env 파일 생성
@@ -67,7 +67,7 @@ ENV
 ```bash
 # 로컬에서
 git init
-git remote add origin https://github.com/your-username/hitel-board.git
+git remote add origin https://github.com/lcorea81-lee/stamp.git
 git add .
 git commit -m "initial commit"
 git push origin main
@@ -119,7 +119,7 @@ docker-compose down && docker-compose up -d
 ## 7. 포트 포워딩 (외부 접속 시)
 
 공유기 관리 페이지에서:
-- 외부 포트 `8080` → NAS IP : `8080` 포워딩
+- 외부 포트 `8081` → NAS IP : `8081` 포워딩
 
 또는 Synology **Reverse Proxy** (HTTPS 적용 권장):
 - DSM → 제어판 → 응용 프로그램 포털 → 역방향 프록시

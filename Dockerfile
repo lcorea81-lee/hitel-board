@@ -19,6 +19,6 @@ COPY --from=builder /app/target/*.jar app.jar
 COPY docker-wait.sh /wait.sh
 RUN chmod +x /wait.sh
 
-EXPOSE 8080
+EXPOSE 8081
 
 ENTRYPOINT ["/wait.sh"]

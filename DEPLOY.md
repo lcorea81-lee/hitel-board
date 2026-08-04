@@ -99,10 +99,10 @@ docker ps
 docker logs hitel-board
 
 # 접속 확인
-curl http://192.168.1.100:8080
+curl http://192.168.1.100:8081
 ```
 
-브라우저: `http://NAS_IP:8080`
+브라우저: `http://NAS_IP:8081`
 
 ---
 
